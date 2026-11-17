@@ -532,7 +532,11 @@
     body.shabbat-advanced .header-bar, body.shabbat-advanced .sidebar, body.shabbat-advanced .info-ribbon, body.shabbat-advanced .zmanim-grid { display: none !important; }
     body.shabbat-advanced .app-layout { grid-template-rows: 1fr; }
     body.shabbat-advanced .main-content { grid-template-columns: 1fr; padding: 5vh; }
-    body.shabbat-advanced .dashboard-area { justify-content: center; transform: scale(1.4); }
+    /* The old transform:scale(1.4) multiplied with whatever --clock-scale was left over from the previous mode
+       (forecast / header-hidden), which pushed the clock past the screen on tablets. Shabbat mode now sizes the
+       clock by measuring itself (scaleClockToFill) and hides the forecast blocks, so nothing can overflow. */
+    body.shabbat-advanced .dashboard-area { justify-content: center; transform: none; }
+    body.shabbat-advanced #forecastPanel, body.shabbat-advanced #fcExtras { display: none !important; }
 
     /* V16: clicking the clock hides everything except the clock+date and lets them fill the whole
        screen; clicking again restores exactly what was showing before (nothing here is toggled
@@ -1620,7 +1624,7 @@
         return origAnchorClick.call(this);
       };
     }
-    const APP_VERSION = '2026-11-11.1';
+    const APP_VERSION = '2026-11-17.1';
     async function checkForUpdate() {
       const btn = document.getElementById('btnCheckVersion');
       const original = btn.textContent; btn.textContent = '⏳ בודק...'; btn.disabled = true;
@@ -2128,7 +2132,7 @@
       root.style.setProperty('--clock-scale', Math.max(1, Math.min(Math.min(availW / rect.width, availH / rect.height), 3)).toFixed(3));
     }
     function scaleClockToFit() {
-      if(document.body.classList.contains('shabbat-advanced')) return;
+      if(document.body.classList.contains('shabbat-advanced')) { if(!document.body.classList.contains('clock-measuring')) scaleClockToFill(); return; }
       if(!document.body.classList.contains('clock-measuring')) { withClockMeasure(scaleClockToFit); return; } // that mode has its own dedicated zoom
       if(document.body.classList.contains('panel-forecast') && !document.body.classList.contains('clock-focus-mode')) { fitForecastLayout(); return; }
       if(document.body.classList.contains('header-auto-hidden') && !document.body.classList.contains('clock-focus-mode')) { scaleClockToFill(); return; }
@@ -4278,7 +4282,9 @@
       }
 
       if (active) {
+        const wasAdv = document.body.classList.contains('shabbat-advanced');
         document.body.classList.add('shabbat-active'); document.body.classList.add('shabbat-advanced');
+        if(!wasAdv) { clockBaseline = null; refitSoon(); } // entering Shabbat: re-fit the clock to the new layout (multi-pass, tablets settle late)
         document.getElementById('greetingText').textContent = "שבת/חג שלום ומבורך";
         if(active.start) document.getElementById('shabMinchaVal').textContent = active.start.toLocaleTimeString('he-IL', {hour:'2-digit', minute:'2-digit'});
         // V5: show both tzeit methods separately (regular vs Rabbeinu Tam), sourced from the real
@@ -4291,7 +4297,7 @@
         const wasAdvanced = document.body.classList.contains('shabbat-advanced');
         document.body.classList.remove('shabbat-active');
         document.body.classList.remove('shabbat-advanced');
-        if(wasAdvanced) scaleClockToFit(); // re-fit now that shabbat-advanced's own zoom is no longer overriding it
+        if(wasAdvanced) { clockBaseline = null; refitSoon(); } // re-fit now that shabbat-advanced's own zoom is no longer overriding it
       }
       updateShabbatEntranceDisplay();
     }
