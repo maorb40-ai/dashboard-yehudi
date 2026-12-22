@@ -16,7 +16,8 @@
   // ---------- shared data ----------
   function zmanim() {
     const t = gridTimes || zmanimDataCache; if (!t) return [];
-    return ZMANIM_KEYS.filter(z => NAMES[z.key]).map(z => ({ name: NAMES[z.key], at: zmanRaw(t, z) })).filter(z => z.at);
+    const hidden = V18.ui.load('zmHidden', []), order = V18.ui.load('zmOrder', []), pos = k => { const i = order.indexOf(k); return i < 0 ? 50 : i; };
+    return ZMANIM_KEYS.filter(z => NAMES[z.key] && !hidden.includes(z.key)).sort((a, b) => pos(a.key) - pos(b.key)).map(z => ({ name: NAMES[z.key], at: zmanRaw(t, z) })).filter(z => z.at);
   }
   function nextInfo() {
     const list = zmanim(), now = new Date(), i = list.findIndex(z => z.at > now);
@@ -48,7 +49,7 @@
       const hDate = new Intl.DateTimeFormat('he-IL-u-ca-hebrew', { day: 'numeric', month: 'short' }).format(d);
       const iv = (shabbatIntervals || []).find(x => localDateStr(dow === 5 ? x.start || x.end : x.end) === k);
       const mark = iv && dow === 5 && iv.start ? '🕯️ ' + hm(iv.start) : iv && dow === 6 ? '✨ ' + hm(iv.end) : '&nbsp;';
-      return '<button class="sk-day' + (k === today ? ' now' : '') + (dow >= 5 ? ' shab' : '') + '" data-a="weather"><b>' + name + '</b><small>' + esc(hDate) + '</small><small>' + mark + '</small><span class="sk-ico">' + wxIcon(D.weather_code[i]) + '</span><span><strong>' + Math.round(D.temperature_2m_max[i]) + '°</strong> <small>' + Math.round(D.temperature_2m_min[i]) + '°</small></span><small>💧 ' + (D.precipitation_probability_max[i] || 0) + '%</small></button>';
+      return '<button class="sk-day' + (k === today ? ' now' : '') + (dow >= 5 ? ' shab' : '') + '" data-wd="' + i + '"><b>' + name + '</b><small>' + esc(hDate) + '</small><small>' + mark + '</small><span class="sk-ico">' + wxIcon(D.weather_code[i]) + '</span><span><strong>' + Math.round(D.temperature_2m_max[i]) + '°</strong> <small>' + Math.round(D.temperature_2m_min[i]) + '°</small></span><small>💧 ' + (D.precipitation_probability_max[i] || 0) + '%</small></button>';
     }).join('');
   }
   function weekLine() {
@@ -71,10 +72,12 @@
     classic: () => setSkin('classic'), hub: () => V18.hub(), month: () => monthView(0), home: () => $('homeModal').showModal(), verify: () => openVerifyModal(), qr: () => openQrModal()
   };
   root.addEventListener('click', e => {
+    const wd = e.target.closest('[data-wd]'); if (wd) { V18.ui.dayDetail(+wd.dataset.wd); return; }
     const b = e.target.closest('[data-a]'); if (b && ACT[b.dataset.a]) { ACT[b.dataset.a](); setTimeout(render, 100); return; }
     const t = e.target.closest('[data-task]'); if (t) { toggleTask(tasks[+t.dataset.task].id); render(); }
   });
-  const btn = (a, label, cls) => '<button class="sk-btn ' + (cls || '') + '" data-a="' + a + '">' + label + '</button>';
+  const ICONS = { siddur: 'M4 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-7v15a2 2 0 0 1 2-2h5z', calendar: 'M4 6h16v14H4zM4 10h16M9 3v5M15 3v5', city: 'M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5', hub: 'M4 6h16M4 12h16M4 18h16', skin: 'M12 3a9 9 0 1 0 0 18c2 0 1-3 3-3h3c2 0 3-2 3-4 0-6-4-11-9-11zM7.5 11h.01M11 7.5h.01M16 8.5h.01', settings: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 4v6M10 14v6', device: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v4M12 18v4M2 12h4M18 12h4', full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', alarm: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16M12 9v4l3 2M5 3L2 6M19 3l3 3', timer: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16M12 13V9M9 2h6' };
+  const btn = (a, label, cls) => { if (ICONS[a]) label = '<svg viewBox="0 0 24 24"><path d="' + ICONS[a] + '"/></svg> ' + label.replace(/^[^\u0590-\u05FF<]+/, ''); return '<button class="sk-btn ' + (cls || '') + '" data-a="' + a + '">' + label + '</button>'; };
   const locName = () => (appSettings.location && appSettings.location.name) || (appSettings.homeCity && appSettings.homeCity.name) || 'אשקלון';
 
   // ---------- layouts (static frame + live slots) ----------
@@ -130,6 +133,7 @@
       set('shtimes', it('כניסה', txt('shabMinchaVal')) + it('צאת', txt('shabTzeitVal')) + it('רבנו תם', txt('shabTzeitRTVal')));
       set('minyan', (appSettings.minyanTimes || []).slice(0, 4).map(m => it(m.name || m.label || '', m.time || '')).join(''));
     }
+    squeeze();
   }
   function tick() {
     if (root.style.display === 'none') return;
@@ -141,7 +145,13 @@
   function fit() {
     const w = innerWidth, h = innerHeight, p = h > w;
     const base = p ? Math.min(w / 800, h / 1240) : Math.min(w / 1280, h / 760);
-    root.style.fontSize = Math.max(p ? 9 : 8, base * 16) + 'px';
+    root.style.fontSize = Math.max(p ? 9 : 8, base * 16) * (V18.ui.load('look', {}).size || 100) / 100 + 'px';
+  }
+  // shrink the type a little when the chosen screen still overflows (unless the user asked for bigger text)
+  function squeeze() {
+    if ((V18.ui.load('look', {}).size || 100) > 100) return;
+    let px = parseFloat(root.style.fontSize), n = 0;
+    while (root.scrollHeight > root.clientHeight + 2 && n++ < 14 && px > 8) { px *= 0.97; root.style.fontSize = px + 'px'; }
   }
 
   // ---------- Hebrew/Gregorian month (mockup "לוח חודשי") ----------

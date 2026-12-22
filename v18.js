@@ -256,5 +256,5 @@
   const actions = document.querySelector('.header-actions');
   if (actions) { const b = document.createElement('button'); b.className = 'btn'; b.id = 'btnAddons'; b.style.cssText = 'background:linear-gradient(45deg,#d97706,#f59e0b);color:#111;margin-left:1vw'; b.textContent = '➕ תוספות'; b.onclick = hub; actions.insertBefore(b, actions.firstChild); }
   banner(); setInterval(banner, 10 * 60000);
-  window.V18 = { hub, insertions, seasonNotes, heb, HUB };
+  window.V18 = { hub, insertions, seasonNotes, heb, HUB, ui: { open, sefaria, load, save, esc, list, LISTS } };
 })();

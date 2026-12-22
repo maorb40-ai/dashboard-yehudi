@@ -2,6 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="UTF-8">
+  <link rel="apple-touch-icon" href="./icon-180.png">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>דשבורד יומי - V18</title>
   <link rel="manifest" href="manifest.json">
@@ -1624,7 +1625,7 @@
         return origAnchorClick.call(this);
       };
     }
-    const APP_VERSION = '2026-12-22.1';
+    const APP_VERSION = '2026-12-22.2';
     async function checkForUpdate() {
       const btn = document.getElementById('btnCheckVersion');
       const original = btn.textContent; btn.textContent = '⏳ בודק...'; btn.disabled = true;
@@ -4843,7 +4844,7 @@
           } else {
             const hd = hebrewNumeralToNumber(e.day), mm = HEB_MONTHS.find(m => m[0].test(e.month || ''));
             if(!hd || !mm) continue;
-            if(hy === null) { const g = await (await fetch(`https://www.hebcal.com/converter?cfg=json&gy=${t0.getFullYear()}&gm=${t0.getMonth() + 1}&gd=${t0.getDate()}&g2h=1`)).json(); hy = g.hy; }
+            if(hy === null) { const g = await (await fetch(`https://www.hebcal.com/converter?cfg=json&gy=${t0.getFullYear()}&gm=${t0.getMonth() + 1}&gd=${t0.getDate()}&g2h=1&i=on`)).json(); hy = g.hy; }
             for(const y of [hy, hy + 1]) {
               const r = await (await fetch(`https://www.hebcal.com/converter?cfg=json&hy=${y}&hm=${mm[1]}&hd=${hd}&h2g=1&strict=1`)).json();
               if(r.gy) { const d = new Date(r.gy, r.gm - 1, r.gd); if(d >= t0) { date = d; break; } }
@@ -5167,7 +5168,7 @@
       // 2. Hebrew date vs Hebcal's converter
       let conv = null;
       try {
-        conv = await getJson(`https://www.hebcal.com/converter?cfg=json&gy=${now.getFullYear()}&gm=${now.getMonth() + 1}&gd=${now.getDate()}&g2h=1`);
+        conv = await getJson(`https://www.hebcal.com/converter?cfg=json&gy=${now.getFullYear()}&gm=${now.getMonth() + 1}&gd=${now.getDate()}&g2h=1&i=on`);
         const shownKey = hebKey(hebParts(now).month), convKey = hebKey(conv.hm);
         const sameDay = conv.hd === currentHebrewDayNum, sameMonth = shownKey === convKey || (shownKey.startsWith('adar') && convKey.startsWith('adar'));
         add('תאריך', 'תאריך עברי מוצג מול Hebcal', sameDay && sameMonth ? 'ok' : 'bad', `מוצג: ${cleanTxt('hebrewDate')} | Hebcal: ${conv.hebrew}`);
@@ -5212,7 +5213,7 @@
       const tShown = cleanTxt('tachanunVal'), sRow = document.getElementById('ribbonItem-selichot');
       if(conv) {
         let kislev29 = false;
-        if(hebKey(conv.hm) === 'tevet' && conv.hd === 3) { try { const p = await getJson(`https://www.hebcal.com/converter?cfg=json&gy=${now.getFullYear()}&gm=${now.getMonth() + 1}&gd=${now.getDate() - 3}&g2h=1`); kislev29 = p.hd === 29; } catch(e) {} }
+        if(hebKey(conv.hm) === 'tevet' && conv.hd === 3) { try { const p = await getJson(`https://www.hebcal.com/converter?cfg=json&gy=${now.getFullYear()}&gm=${now.getMonth() + 1}&gd=${now.getDate() - 3}&g2h=1&i=on`); kislev29 = p.hd === 29; } catch(e) {} }
         const ti = tachanunFromParts({ day: conv.hd, month: hebKey(conv.hm) }, now.getDay(), kislev29);
         const expectNo = ti.no || (ti.fridayMincha && now.getHours() >= 12), expectTxt = expectNo ? 'לא אומרים' : 'אומרים';
         add('הלכה יומית', 'תחנון', tShown === expectTxt ? 'ok' : 'bad', `מוצג: ${tShown || '--'} • לפי הכללים: ${expectTxt} (${ti.why})`);
@@ -5284,8 +5285,11 @@
         const nh = (lastEventItems || []).find(i => i.date > todayKey && (i.category === 'holiday' || i.category === 'roshchodesh') && !/Selichot/.test(i.title || ''));
         if(nh) {
           const [y, m, d] = nh.date.slice(0, 10).split('-').map(Number);
-          const c2 = await getJson(`https://www.hebcal.com/converter?cfg=json&gy=${y}&gm=${m}&gd=${d}&g2h=1`);
-          const has = (c2.events || []).some(e => e === nh.title || e.startsWith(nh.title) || nh.title.startsWith(e));
+          const c2 = await getJson(`https://www.hebcal.com/converter?cfg=json&gy=${y}&gm=${m}&gd=${d}&g2h=1&i=on`);
+          let evs = c2.events || [];
+          // a candle-lighting item ("Chanukah: 1 Candle") is dated on the eve - the holiday itself appears the next day
+          if(/Candle|^Erev/.test(nh.title)) { const nx = new Date(y, m - 1, d + 1); const c3 = await getJson(`https://www.hebcal.com/converter?cfg=json&gy=${nx.getFullYear()}&gm=${nx.getMonth() + 1}&gd=${nx.getDate()}&g2h=1&i=on`); const base = nh.title.replace(/^Erev |:.*$/g, ''); evs = evs.concat((c3.events || []).filter(e => e.includes(base)).map(() => nh.title)); }
+          const has = evs.some(e => e === nh.title || e.startsWith(nh.title) || nh.title.startsWith(e));
           add('לימוד', 'המועד הקרוב', has ? 'ok' : 'warn', `${nh.hebrew} ב-${nh.date.slice(0, 10)} • מוצג: ${cleanTxt('nextHolidayVal')}`);
         }
       } catch(e) {}
@@ -6119,7 +6123,9 @@ if ('serviceWorker' in navigator) {
       if (typeof initAutoStartSetting === 'function') initAutoStartSetting();
     });
 </script>
-<script src="./v18.js?v=2026-12-22.1"></script>
-<script src="./skins.js?v=2026-12-22.1"></script>
+<script src="./v18.js?v=2026-12-22.2"></script>
+<script src="./skins.js?v=2026-12-22.2"></script>
+<script src="./v18b.js?v=2026-12-22.2"></script>
+<script src="./ui.js?v=2026-12-22.2"></script>
 </body>
 </html>
