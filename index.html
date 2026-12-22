@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>דשבורד יומי - V17.5</title>
+  <title>דשבורד יומי - V18</title>
   <link rel="manifest" href="manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1326,7 +1326,7 @@
   <!-- SETTINGS MODAL -->
 
   <dialog id="settingsModal">
-    <div class="modal-header"><h2>⚙️ הגדרות המערכת (V17.5)</h2><button class="close-btn" onclick="closeSettings(); document.getElementById('settingsModal').close();">✖</button></div>
+    <div class="modal-header"><h2>⚙️ הגדרות המערכת (V18)</h2><button class="close-btn" onclick="closeSettings(); document.getElementById('settingsModal').close();">✖</button></div>
 
     <!-- V15: reorganized from ~19 stacked boxes into a collapsible accordion by topic - much less
          overwhelming to scan, and every control here reads its colors from the shared theme variables
@@ -1624,7 +1624,7 @@
         return origAnchorClick.call(this);
       };
     }
-    const APP_VERSION = '2026-11-17.1';
+    const APP_VERSION = '2026-12-22.1';
     async function checkForUpdate() {
       const btn = document.getElementById('btnCheckVersion');
       const original = btn.textContent; btn.textContent = '⏳ בודק...'; btn.disabled = true;
@@ -6119,5 +6119,7 @@ if ('serviceWorker' in navigator) {
       if (typeof initAutoStartSetting === 'function') initAutoStartSetting();
     });
 </script>
+<script src="./v18.js?v=2026-12-22.1"></script>
+<script src="./skins.js?v=2026-12-22.1"></script>
 </body>
 </html>
