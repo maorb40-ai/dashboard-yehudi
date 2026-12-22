@@ -88,8 +88,23 @@
   const actions = document.querySelector('.header-actions');
   if (actions) { const b = document.createElement('button'); b.className = 'btn'; b.id = 'btnPanelToggle'; b.style.cssText = 'margin-left:1vw;color:var(--text-color)'; b.textContent = '⇄ זמנים/תחזית'; b.onclick = () => setMainPanel(appSettings.mainPanel === 'forecast' ? 'zmanim' : 'forecast'); actions.insertBefore(b, actions.children[2] || null); }
 
+  // ---------- one-row header: four frequent buttons stay, everything else moves into "more" ----------
+  if (actions) {
+    const KEEP = ['btnSiddur', 'btnCalendar', 'btnAlarm'];
+    const menu = document.createElement('dialog'); menu.id = 'v18More';
+    menu.innerHTML = '<div class="modal-header"><h2>☰ עוד</h2><button class="close-btn">✖</button></div><div class="v18-more"></div>';
+    document.body.appendChild(menu);
+    [...actions.children].filter(el => el.tagName === 'BUTTON' && !KEEP.includes(el.id) && !el.classList.contains('btn-settings')).forEach(el => menu.lastChild.appendChild(el));
+    // close first (capture), so the chosen button's own dialog opens on top of a clean screen
+    menu.addEventListener('click', e => { if (e.target === menu || e.target.closest('button')) menu.close(); }, true);
+    const more = document.createElement('button'); more.className = 'btn'; more.id = 'btnMore'; more.textContent = '☰ עוד'; more.style.cssText = 'margin-left:1vw;color:var(--text-color)'; more.onclick = () => menu.showModal();
+    actions.insertBefore(more, actions.querySelector('.btn-settings'));
+  }
+
   const st = document.createElement('style');
   st.textContent = `
+  #v18More{width:min(640px,94vw);max-height:88vh;overflow:auto}.v18-more{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+  #v18More .v18-more .btn{margin:0!important;font-size:16px;padding:10px;min-height:48px;border-radius:12px}
   #v18Dim{position:fixed;inset:0;background:#000;opacity:.45;pointer-events:none;z-index:999;display:none}
   dialog{border-radius:14px;animation:v18in .18s ease-out}dialog::backdrop{background:rgba(0,0,0,.6)}
   dialog .close-btn{min-width:44px;min-height:44px}
